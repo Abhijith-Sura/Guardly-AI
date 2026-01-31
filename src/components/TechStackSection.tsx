@@ -65,14 +65,14 @@ const TechStackSection = () => {
             Powered by <span className="text-gradient-primary">Google Cloud</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Built entirely on Google's advanced AI stack, leveraging the latest 
+            Built entirely on Google's advanced AI stack, leveraging the latest
             in agentic AI, document processing, and serverless architecture.
           </p>
         </div>
-        
+
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {technologies.map((tech, index) => (
-            <div 
+            <div
               key={index}
               className="p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all duration-300"
             >
@@ -96,12 +96,12 @@ const TechStackSection = () => {
             </div>
           ))}
         </div>
-        
+
         {/* Google Cloud badge */}
         <div className="mt-12 flex justify-center">
           <div className="inline-flex items-center gap-3 px-6 py-3 rounded-full bg-card border border-border">
             <Cloud className="w-6 h-6 text-primary" />
-            <span className="text-sm font-medium">Google Cloud AI Hackathon 2025 Project</span>
+            <span className="text-sm font-medium">Data Dynamo AIML Hackathon 2026 Project</span>
           </div>
         </div>
       </div>

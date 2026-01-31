@@ -11,7 +11,89 @@ export const useComplianceChat = () => {
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const sendMessage = useCallback(async (input: string) => {
+  // Simple sendMessage that returns the response string (for chatbot component)
+  const sendMessage = useCallback(async (input: string): Promise<string> => {
+    setIsLoading(true);
+    let assistantContent = "";
+
+    try {
+      abortControllerRef.current = new AbortController();
+
+      const { url: supabaseUrl, publishableKey } = getSupabasePublicConfig();
+
+      const response = await fetch(
+        `${supabaseUrl}/functions/v1/compliance-chat`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${publishableKey}`,
+          },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: input }],
+            context: "You are a helpful AI compliance assistant for government financial transactions. Provide clear, accurate information about regulations, GST, tax laws, procurement rules, and audit requirements in India."
+          }),
+          signal: abortControllerRef.current.signal,
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Request failed: ${response.status}`);
+      }
+
+      if (!response.body) {
+        throw new Error("No response body");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+          let line = buffer.slice(0, newlineIndex);
+          buffer = buffer.slice(newlineIndex + 1);
+
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (line.startsWith(":") || line.trim() === "") continue;
+          if (!line.startsWith("data: ")) continue;
+
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === "[DONE]") break;
+
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const content = parsed.choices?.[0]?.delta?.content;
+            if (content) assistantContent += content;
+          } catch {
+            buffer = line + "\n" + buffer;
+            break;
+          }
+        }
+      }
+
+      return assistantContent || "I apologize, but I couldn't generate a response. Please try again.";
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") {
+        console.error("Chat error:", error);
+        throw error;
+      }
+      return "Request was cancelled.";
+    } finally {
+      setIsLoading(false);
+      abortControllerRef.current = null;
+    }
+  }, []);
+
+  // Advanced sendMessage with message history management
+  const sendMessageWithHistory = useCallback(async (input: string) => {
     const userMsg: Message = { role: "user", content: input };
     setMessages(prev => [...prev, userMsg]);
     setIsLoading(true);
@@ -31,7 +113,7 @@ export const useComplianceChat = () => {
 
     try {
       abortControllerRef.current = new AbortController();
-      
+
       const { url: supabaseUrl, publishableKey } = getSupabasePublicConfig();
 
       const response = await fetch(
@@ -63,7 +145,7 @@ export const useComplianceChat = () => {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        
+
         buffer += decoder.decode(value, { stream: true });
 
         let newlineIndex: number;
@@ -114,6 +196,7 @@ export const useComplianceChat = () => {
     messages,
     isLoading,
     sendMessage,
+    sendMessageWithHistory,
     clearMessages,
     stopGeneration,
   };

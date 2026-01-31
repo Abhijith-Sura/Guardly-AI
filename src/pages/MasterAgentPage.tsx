@@ -1,13 +1,13 @@
 import { useState, useRef, useMemo, useEffect } from "react";
-import { 
-  Cpu, 
-  Upload, 
-  Play, 
-  Download, 
-  FileText, 
-  CheckCircle2, 
-  AlertTriangle, 
-  XCircle, 
+import {
+  Cpu,
+  Upload,
+  Play,
+  Download,
+  FileText,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
   Loader2,
   RefreshCw,
   FileSpreadsheet,
@@ -40,6 +40,10 @@ import { Transaction, AuditReport } from "@/contexts/PipelineContext";
 import { exportAuditReportToPdf } from "@/utils/pdfExport";
 import { usePipeline } from "@/contexts/PipelineContext";
 import * as XLSX from 'xlsx';
+import { AnalyticsDashboard } from "@/components/dashboard/AnalyticsDashboard";
+import { RiskHeatmap } from "@/components/dashboard/RiskHeatmap";
+import { VoiceAssistant } from "@/components/VoiceAssistant";
+import { useNotificationStore, sendAuditNotification } from "@/hooks/useNotificationStore";
 
 const STEP_LABELS: Record<MasterAgentStep, { label: string; icon: React.ReactNode }> = {
   'idle': { label: 'Ready', icon: <Clock className="h-4 w-4" /> },
@@ -82,9 +86,17 @@ export default function MasterAgentPage() {
   const { isRunning, isPaused, progress, finalReport, runMasterAgent, reset, pause, resume } = useMasterAgent({
     minIntervalMs,
     onComplete: (report) => {
-      toast({ 
-        title: 'Audit Complete!', 
-        description: `Generated report with ${report.summary.totalChecked} compliance checks` 
+      toast({
+        title: 'Audit Complete!',
+        description: `Generated report with ${report.summary.totalChecked} compliance checks`
+      });
+
+      // Send notification via our new system
+      const notificationStore = useNotificationStore.getState();
+      sendAuditNotification(notificationStore, {
+        violations: report.summary.violations,
+        warnings: report.summary.warnings,
+        compliant: report.summary.compliant
       });
     }
   });
@@ -176,7 +188,7 @@ export default function MasterAgentPage() {
     reader.onload = (e) => {
       try {
         const data = e.target?.result;
-        
+
         if (file.name.endsWith('.json')) {
           const jsonData = JSON.parse(data as string);
           const txns = parseTransactions(Array.isArray(jsonData) ? jsonData : jsonData.transactions || [jsonData]);
@@ -262,7 +274,7 @@ export default function MasterAgentPage() {
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
     XLSX.utils.book_append_sheet(wb, wsDetails, 'Details');
     XLSX.writeFile(wb, `audit-report-${finalReport.generatedAt.split('T')[0]}.xlsx`);
-    
+
     toast({ title: 'Excel report downloaded' });
   };
 
@@ -335,8 +347,8 @@ export default function MasterAgentPage() {
                   onChange={handleFileUpload}
                   className="hidden"
                 />
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="w-full h-24 border-dashed"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isRunning}
@@ -391,8 +403,8 @@ export default function MasterAgentPage() {
                 <Separator />
 
                 <div className="flex gap-2">
-                  <Button 
-                    className="flex-1" 
+                  <Button
+                    className="flex-1"
                     size="lg"
                     onClick={handleStartAudit}
                     disabled={isRunning || transactions.length === 0}
@@ -409,7 +421,7 @@ export default function MasterAgentPage() {
                       </>
                     )}
                   </Button>
-                  
+
                   {isRunning && (
                     <Button
                       variant={isPaused ? "default" : "outline"}
@@ -434,101 +446,104 @@ export default function MasterAgentPage() {
               </CardContent>
             </Card>
 
-            {/* Progress Steps */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Audit Progress</CardTitle>
-                {isRunning && (
-                  <CardDescription className="flex items-center gap-2">
-                    <Timer className="h-3 w-3" />
-                    Elapsed: {timeEstimate.elapsedFormatted} • Est. remaining: {timeEstimate.formatted}
-                  </CardDescription>
-                )}
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Time Estimation Bar */}
-                {(isRunning || transactions.length > 0) && (
-                  <div className="p-3 bg-muted/50 rounded-lg space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-1.5 text-muted-foreground">
-                        <Timer className="h-3 w-3" />
-                        {isRunning ? 'Time Remaining' : 'Estimated Duration'}
-                      </span>
-                      <span className="font-mono font-medium">
-                        {isRunning ? timeEstimate.formatted : `~${Math.ceil(timeEstimate.totalSeconds / 60)}m`}
-                      </span>
+            <div className="flex flex-col gap-6">
+              {/* Voice Assistant - New Featured Component */}
+              <VoiceAssistant />
+
+              {/* Audit Progress / Pipeline Performance */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium">Audit Pipeline Performance</CardTitle>
+                  {isRunning && (
+                    <CardDescription className="flex items-center gap-2">
+                      <Timer className="h-3 w-3" />
+                      Elapsed: {timeEstimate.elapsedFormatted} • Est. remaining: {timeEstimate.formatted}
+                    </CardDescription>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Time Estimation Bar */}
+                  {(isRunning || transactions.length > 0) && (
+                    <div className="p-3 bg-muted/50 rounded-lg space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-1.5 text-muted-foreground">
+                          <Timer className="h-3 w-3" />
+                          {isRunning ? 'Time Remaining' : 'Estimated Duration'}
+                        </span>
+                        <span className="font-mono font-medium">
+                          {isRunning ? timeEstimate.formatted : `~${Math.ceil(timeEstimate.totalSeconds / 60)}m`}
+                        </span>
+                      </div>
+                      {isRunning && (
+                        <Progress value={timeEstimate.progressPercent} className="h-1.5" />
+                      )}
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>~{timeEstimate.totalCalls} API calls</span>
+                        <span>{minIntervalMs}ms interval</span>
+                      </div>
                     </div>
-                    {isRunning && (
-                      <Progress value={timeEstimate.progressPercent} className="h-1.5" />
-                    )}
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>~{timeEstimate.totalCalls} API calls</span>
-                      <span>{minIntervalMs}ms interval</span>
-                    </div>
-                  </div>
-                )}
-                <Progress value={getStepProgress()} className="h-2" />
-                
-                <div className="space-y-2">
-                  {stepTimeEstimates.steps.map(({ step, label, calls, formatted }) => (
-                    <div 
-                      key={step}
-                      className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${
-                        isStepActive(step) 
-                          ? 'bg-primary/10 border border-primary/20' 
-                          : isStepComplete(step)
-                          ? 'text-muted-foreground'
-                          : ''
-                      }`}
-                    >
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                        isStepComplete(step) 
-                          ? 'bg-success text-success-foreground' 
-                          : isStepActive(step)
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted'
-                      }`}>
-                        {isStepComplete(step) ? (
-                          <CheckCircle2 className="h-4 w-4" />
-                        ) : isStepActive(step) ? (
-                          isPaused ? (
-                            <Pause className="h-3 w-3" />
+                  )}
+                  <Progress value={getStepProgress()} className="h-2" />
+
+                  <div className="space-y-2">
+                    {stepTimeEstimates.steps.map(({ step, label, calls, formatted }) => (
+                      <div
+                        key={step}
+                        className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${isStepActive(step)
+                            ? 'bg-primary/10 border border-primary/20'
+                            : isStepComplete(step)
+                              ? 'text-muted-foreground'
+                              : ''
+                          }`}
+                      >
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${isStepComplete(step)
+                            ? 'bg-success text-success-foreground'
+                            : isStepActive(step)
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted'
+                          }`}>
+                          {isStepComplete(step) ? (
+                            <CheckCircle2 className="h-4 w-4" />
+                          ) : isStepActive(step) ? (
+                            isPaused ? (
+                              <Pause className="h-3 w-3" />
+                            ) : (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            )
                           ) : (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          )
-                        ) : (
-                          STEP_LABELS[step].icon
+                            STEP_LABELS[step].icon
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <span className={`text-sm ${isStepActive(step) ? 'font-medium' : ''}`}>
+                            {label}
+                          </span>
+                          <div className="text-xs text-muted-foreground">
+                            ~{calls} calls • {formatted}
+                          </div>
+                        </div>
+                        {isStepActive(step) && progress.totalItems > 0 && (
+                          <Badge variant="outline" className="ml-auto shrink-0">
+                            {progress.currentItem}/{progress.totalItems}
+                          </Badge>
                         )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <span className={`text-sm ${isStepActive(step) ? 'font-medium' : ''}`}>
-                          {label}
-                        </span>
-                        <div className="text-xs text-muted-foreground">
-                          ~{calls} calls • {formatted}
-                        </div>
-                      </div>
-                      {isStepActive(step) && progress.totalItems > 0 && (
-                        <Badge variant="outline" className="ml-auto shrink-0">
-                          {progress.currentItem}/{progress.totalItems}
-                        </Badge>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {progress.detectedCategories.length > 0 && (
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <span className="text-xs font-medium text-muted-foreground">Detected Categories:</span>
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {progress.detectedCategories.map(cat => (
-                        <Badge key={cat} variant="secondary" className="text-xs">{cat}</Badge>
-                      ))}
-                    </div>
+                    ))}
                   </div>
-                )}
-              </CardContent>
-            </Card>
+
+                  {progress.detectedCategories.length > 0 && (
+                    <div className="p-3 bg-muted/50 rounded-lg">
+                      <span className="text-xs font-medium text-muted-foreground">Detected Categories:</span>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {progress.detectedCategories.map(cat => (
+                          <Badge key={cat} variant="secondary" className="text-xs">{cat}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </div>
 
           {/* Right Panel - Results & Report */}
@@ -562,9 +577,9 @@ export default function MasterAgentPage() {
                           </span>
                           <span className={
                             log.type === 'error' ? 'text-destructive' :
-                            log.type === 'success' ? 'text-success' :
-                            log.type === 'warning' ? 'text-warning' :
-                            'text-foreground'
+                              log.type === 'success' ? 'text-success' :
+                                log.type === 'warning' ? 'text-warning' :
+                                  'text-foreground'
                           }>
                             {log.message}
                           </span>
@@ -603,142 +618,190 @@ export default function MasterAgentPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  {/* Summary Stats */}
-                  <div className="grid grid-cols-4 gap-4 mb-6">
-                    <div className="p-4 bg-muted/50 rounded-lg text-center">
-                      <div className="text-2xl font-bold">{finalReport.summary.totalChecked}</div>
-                      <div className="text-xs text-muted-foreground">Total Checks</div>
-                    </div>
-                    <div className="p-4 bg-success/10 rounded-lg text-center border border-success/20">
-                      <div className="text-2xl font-bold text-success">{finalReport.summary.compliant}</div>
-                      <div className="text-xs text-muted-foreground">Compliant</div>
-                    </div>
-                    <div className="p-4 bg-destructive/10 rounded-lg text-center border border-destructive/20">
-                      <div className="text-2xl font-bold text-destructive">{finalReport.summary.violations}</div>
-                      <div className="text-xs text-muted-foreground">Violations</div>
-                    </div>
-                    <div className="p-4 bg-warning/10 rounded-lg text-center border border-warning/20">
-                      <div className="text-2xl font-bold text-warning">{finalReport.summary.warnings}</div>
-                      <div className="text-xs text-muted-foreground">Warnings</div>
-                    </div>
-                  </div>
-
-                  {/* Compliance Rate */}
-                  <div className="p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg mb-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">Compliance Rate</span>
-                      <span className="text-2xl font-bold">
-                        {finalReport.summary.totalChecked > 0 
-                          ? Math.round((finalReport.summary.compliant / finalReport.summary.totalChecked) * 100)
-                          : 0}%
-                      </span>
-                    </div>
-                    <Progress 
-                      value={finalReport.summary.totalChecked > 0 
-                        ? (finalReport.summary.compliant / finalReport.summary.totalChecked) * 100
-                        : 0} 
-                      className="h-2 mt-2"
-                    />
-                  </div>
-
-                  {/* Detailed Findings */}
-                  <Tabs defaultValue="violations">
-                    <TabsList className="grid w-full grid-cols-3">
-                      <TabsTrigger value="violations" className="gap-2">
-                        <XCircle className="h-4 w-4" />
-                        Violations ({finalReport.summary.violations})
-                      </TabsTrigger>
-                      <TabsTrigger value="warnings" className="gap-2">
-                        <AlertTriangle className="h-4 w-4" />
-                        Warnings ({finalReport.summary.warnings})
-                      </TabsTrigger>
-                      <TabsTrigger value="all" className="gap-2">
-                        <FileText className="h-4 w-4" />
-                        All
-                      </TabsTrigger>
+                  <Tabs defaultValue="overview" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3 mb-8">
+                      <TabsTrigger value="overview">Audit Overview</TabsTrigger>
+                      <TabsTrigger value="analytics">Advanced Analytics</TabsTrigger>
+                      <TabsTrigger value="risk">Risk Heatmap</TabsTrigger>
                     </TabsList>
 
-                    <TabsContent value="violations" className="mt-4">
-                      <ScrollArea className="h-64">
-                        <div className="space-y-3">
-                          {finalReport.details
-                            .filter(d => {
-                              const result = complianceResults.find(r => r.id === d.complianceResultId);
-                              return result?.status === 'violation';
-                            })
-                            .map((detail, i) => (
-                              <div key={i} className="p-3 border border-destructive/20 bg-destructive/5 rounded-lg">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <Badge variant="destructive">{detail.clauseReference}</Badge>
-                                </div>
-                                <p className="text-sm mb-2">{detail.reasoning}</p>
-                                <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
-                                  <strong>Action:</strong> {detail.correctiveAction}
-                                </p>
+                    <TabsContent value="overview" className="mt-0">
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                        <Card className="bg-gradient-to-br from-green-500/10 to-transparent border-green-500/20">
+                          <CardContent className="pt-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-xs text-muted-foreground">Compliance</p>
+                                <p className="text-2xl font-bold">{finalReport.summary.complianceRate}%</p>
                               </div>
-                            ))}
-                          {finalReport.summary.violations === 0 && (
-                            <div className="text-center py-8 text-muted-foreground">
-                              <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-success" />
-                              No violations found!
+                              <CheckCircle2 className="h-8 w-8 text-green-500/50" />
                             </div>
-                          )}
-                        </div>
-                      </ScrollArea>
+                          </CardContent>
+                        </Card>
+                        <Card className="bg-gradient-to-br from-red-500/10 to-transparent border-red-500/20">
+                          <CardContent className="pt-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-xs text-muted-foreground">Violations</p>
+                                <p className="text-2xl font-bold">{finalReport.summary.violations}</p>
+                              </div>
+                              <AlertTriangle className="h-8 w-8 text-red-500/50" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                        <Card className="bg-gradient-to-br from-amber-500/10 to-transparent border-amber-500/20">
+                          <CardContent className="pt-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-xs text-muted-foreground">Warnings</p>
+                                <p className="text-2xl font-bold">{finalReport.summary.warnings}</p>
+                              </div>
+                              <AlertCircle className="h-8 w-8 text-amber-500/50" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                        <Card className="bg-gradient-to-br from-blue-500/10 to-transparent border-blue-500/20">
+                          <CardContent className="pt-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-xs text-muted-foreground">Total Checks</p>
+                                <p className="text-2xl font-bold">{finalReport.summary.totalChecked}</p>
+                              </div>
+                              <BarChart3 className="h-8 w-8 text-blue-500/50" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+
+                      <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                          <div>
+                            <CardTitle>Detailed Audit Summary</CardTitle>
+                            <CardDescription>Generated by Auditor Assistant Agent</CardDescription>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="gap-2" onClick={handleExportPdf}>
+                              <Download className="h-4 w-4" />
+                              Export PDF
+                            </Button>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <ScrollArea className="h-[300px] w-full rounded-md border p-4 mb-6">
+                            <div className="prose prose-sm dark:prose-invert max-w-none">
+                              {finalReport.reportSummary}
+                            </div>
+                          </ScrollArea>
+
+                          <Tabs defaultValue="violations" className="w-full">
+                            <TabsList className="grid w-full grid-cols-3">
+                              <TabsTrigger value="violations" className="gap-2">
+                                <XCircle className="h-4 w-4" />
+                                Violations ({finalReport.summary.violations})
+                              </TabsTrigger>
+                              <TabsTrigger value="warnings" className="gap-2">
+                                <AlertTriangle className="h-4 w-4" />
+                                Warnings ({finalReport.summary.warnings})
+                              </TabsTrigger>
+                              <TabsTrigger value="all" className="gap-2">
+                                <FileText className="h-4 w-4" />
+                                All
+                              </TabsTrigger>
+                            </TabsList>
+
+                            <TabsContent value="violations" className="mt-4">
+                              <ScrollArea className="h-64">
+                                <div className="space-y-3">
+                                  {finalReport.details
+                                    .filter(d => {
+                                      const result = complianceResults.find(r => r.id === d.complianceResultId);
+                                      return result?.status === 'violation';
+                                    })
+                                    .map((detail, i) => (
+                                      <div key={i} className="p-3 border border-destructive/20 bg-destructive/5 rounded-lg">
+                                        <div className="flex items-center gap-2 mb-2">
+                                          <Badge variant="destructive">{detail.clauseReference}</Badge>
+                                        </div>
+                                        <p className="text-sm mb-2">{detail.reasoning}</p>
+                                        <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
+                                          <strong>Action:</strong> {detail.correctiveAction}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  {finalReport.summary.violations === 0 && (
+                                    <div className="text-center py-8 text-muted-foreground">
+                                      <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-success" />
+                                      No violations found!
+                                    </div>
+                                  )}
+                                </div>
+                              </ScrollArea>
+                            </TabsContent>
+
+                            <TabsContent value="warnings" className="mt-4">
+                              <ScrollArea className="h-64">
+                                <div className="space-y-3">
+                                  {finalReport.details
+                                    .filter(d => {
+                                      const result = complianceResults.find(r => r.id === d.complianceResultId);
+                                      return result?.status === 'warning' || result?.status === 'missing_docs';
+                                    })
+                                    .map((detail, i) => (
+                                      <div key={i} className="p-3 border border-warning/20 bg-warning/5 rounded-lg">
+                                        <div className="flex items-center gap-2 mb-2">
+                                          <Badge variant="outline" className="border-warning text-warning">{detail.clauseReference}</Badge>
+                                        </div>
+                                        <p className="text-sm mb-2">{detail.reasoning}</p>
+                                        <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
+                                          <strong>Action:</strong> {detail.correctiveAction}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  {finalReport.summary.warnings === 0 && (
+                                    <div className="text-center py-8 text-muted-foreground">
+                                      <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-success" />
+                                      No warnings found!
+                                    </div>
+                                  )}
+                                </div>
+                              </ScrollArea>
+                            </TabsContent>
+
+                            <TabsContent value="all" className="mt-4">
+                              <ScrollArea className="h-64">
+                                <div className="space-y-3">
+                                  {finalReport.details.slice(0, 20).map((detail, i) => {
+                                    const result = complianceResults.find(r => r.id === detail.complianceResultId);
+                                    return (
+                                      <div key={i} className="p-3 border rounded-lg">
+                                        <div className="flex items-center gap-2 mb-2">
+                                          <Badge variant={
+                                            result?.status === 'compliant' ? 'default' :
+                                              result?.status === 'violation' ? 'destructive' :
+                                                'outline'
+                                          }>
+                                            {result?.status || 'unknown'}
+                                          </Badge>
+                                          <span className="text-xs font-mono text-muted-foreground">{detail.clauseReference}</span>
+                                        </div>
+                                        <p className="text-sm line-clamp-2">{detail.reasoning}</p>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </ScrollArea>
+                            </TabsContent>
+                          </Tabs>
+                        </CardContent>
+                      </Card>
                     </TabsContent>
 
-                    <TabsContent value="warnings" className="mt-4">
-                      <ScrollArea className="h-64">
-                        <div className="space-y-3">
-                          {finalReport.details
-                            .filter(d => {
-                              const result = complianceResults.find(r => r.id === d.complianceResultId);
-                              return result?.status === 'warning' || result?.status === 'missing_docs';
-                            })
-                            .map((detail, i) => (
-                              <div key={i} className="p-3 border border-warning/20 bg-warning/5 rounded-lg">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <Badge variant="outline" className="border-warning text-warning">{detail.clauseReference}</Badge>
-                                </div>
-                                <p className="text-sm mb-2">{detail.reasoning}</p>
-                                <p className="text-xs text-muted-foreground bg-muted p-2 rounded">
-                                  <strong>Action:</strong> {detail.correctiveAction}
-                                </p>
-                              </div>
-                            ))}
-                          {finalReport.summary.warnings === 0 && (
-                            <div className="text-center py-8 text-muted-foreground">
-                              <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-success" />
-                              No warnings found!
-                            </div>
-                          )}
-                        </div>
-                      </ScrollArea>
+                    <TabsContent value="analytics" className="mt-0">
+                      <AnalyticsDashboard />
                     </TabsContent>
 
-                    <TabsContent value="all" className="mt-4">
-                      <ScrollArea className="h-64">
-                        <div className="space-y-3">
-                          {finalReport.details.slice(0, 20).map((detail, i) => {
-                            const result = complianceResults.find(r => r.id === detail.complianceResultId);
-                            return (
-                              <div key={i} className="p-3 border rounded-lg">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <Badge variant={
-                                    result?.status === 'compliant' ? 'default' :
-                                    result?.status === 'violation' ? 'destructive' :
-                                    'outline'
-                                  }>
-                                    {result?.status || 'unknown'}
-                                  </Badge>
-                                  <span className="text-xs font-mono text-muted-foreground">{detail.clauseReference}</span>
-                                </div>
-                                <p className="text-sm line-clamp-2">{detail.reasoning}</p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </ScrollArea>
+                    <TabsContent value="risk" className="mt-0">
+                      <RiskHeatmap />
                     </TabsContent>
                   </Tabs>
                 </CardContent>

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { PipelineProvider } from "@/contexts/PipelineContext";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ProtectedRoute } from "@/components/dashboard/ProtectedRoute";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -29,196 +30,200 @@ import AuditorAssistantPage from "./pages/agents/AuditorAssistantPage";
 import AutomationPage from "./pages/AutomationPage";
 import MasterAgentPage from "./pages/MasterAgentPage";
 import NotFound from "./pages/NotFound";
+import { ComplianceChatbot } from "@/components/ComplianceChatbot";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
-      <TooltipProvider>
-        <BrowserRouter>
-          <AuthProvider>
-            <PipelineProvider>
-              <Toaster />
-              <Sonner />
-              <Routes>
-                <Route path="/" element={<Navigate to="/auth" replace />} />
-                <Route path="/auth" element={<Auth />} />
+      <LanguageProvider>
+        <TooltipProvider>
+          <BrowserRouter>
+            <AuthProvider>
+              <PipelineProvider>
+                <Toaster />
+                <Sonner />
+                <Routes>
+                  <Route path="/" element={<Navigate to="/auth" replace />} />
+                  <Route path="/auth" element={<Auth />} />
 
-                {/* Dashboard Routes */}
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedRoute>
-                      <Dashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/problem"
-                  element={
-                    <ProtectedRoute>
-                      <ProblemPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/solution"
-                  element={
-                    <ProtectedRoute>
-                      <SolutionPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/architecture"
-                  element={
-                    <ProtectedRoute>
-                      <ArchitecturePage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/compliance-qa"
-                  element={
-                    <ProtectedRoute>
-                      <ComplianceQAPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/features"
-                  element={
-                    <ProtectedRoute>
-                      <FeaturesPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/tech-stack"
-                  element={
-                    <ProtectedRoute>
-                      <TechStackPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/team"
-                  element={
-                    <ProtectedRoute>
-                      <TeamPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/dashboard/pipeline"
-                  element={
-                    <ProtectedRoute>
-                      <PipelineOverviewPage />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Dashboard Routes */}
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <ProtectedRoute>
+                        <Dashboard />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/problem"
+                    element={
+                      <ProtectedRoute>
+                        <ProblemPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/solution"
+                    element={
+                      <ProtectedRoute>
+                        <SolutionPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/architecture"
+                    element={
+                      <ProtectedRoute>
+                        <ArchitecturePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/compliance-qa"
+                    element={
+                      <ProtectedRoute>
+                        <ComplianceQAPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/features"
+                    element={
+                      <ProtectedRoute>
+                        <FeaturesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/tech-stack"
+                    element={
+                      <ProtectedRoute>
+                        <TechStackPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/team"
+                    element={
+                      <ProtectedRoute>
+                        <TeamPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/dashboard/pipeline"
+                    element={
+                      <ProtectedRoute>
+                        <PipelineOverviewPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Agent Routes */}
-                <Route
-                  path="/agents/regulation-monitor"
-                  element={
-                    <ProtectedRoute>
-                      <RegulationMonitorPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/agents/legal-parser"
-                  element={
-                    <ProtectedRoute>
-                      <LegalParserPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/agents/transaction-understanding"
-                  element={
-                    <ProtectedRoute>
-                      <TransactionUnderstandingPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/agents/compliance-mapping"
-                  element={
-                    <ProtectedRoute>
-                      <ComplianceMappingPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/agents/auditor-assistant"
-                  element={
-                    <ProtectedRoute>
-                      <AuditorAssistantPage />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Agent Routes */}
+                  <Route
+                    path="/agents/regulation-monitor"
+                    element={
+                      <ProtectedRoute>
+                        <RegulationMonitorPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/agents/legal-parser"
+                    element={
+                      <ProtectedRoute>
+                        <LegalParserPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/agents/transaction-understanding"
+                    element={
+                      <ProtectedRoute>
+                        <TransactionUnderstandingPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/agents/compliance-mapping"
+                    element={
+                      <ProtectedRoute>
+                        <ComplianceMappingPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/agents/auditor-assistant"
+                    element={
+                      <ProtectedRoute>
+                        <AuditorAssistantPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Master Automation Route */}
-                <Route
-                  path="/automation"
-                  element={
-                    <ProtectedRoute>
-                      <AutomationPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/master-agent"
-                  element={
-                    <ProtectedRoute>
-                      <MasterAgentPage />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Master Automation Route */}
+                  <Route
+                    path="/automation"
+                    element={
+                      <ProtectedRoute>
+                        <AutomationPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/master-agent"
+                    element={
+                      <ProtectedRoute>
+                        <MasterAgentPage />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Bottom Nav Routes */}
-                <Route
-                  path="/notifications"
-                  element={
-                    <ProtectedRoute>
-                      <NotificationsPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/settings"
-                  element={
-                    <ProtectedRoute>
-                      <SettingsPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/help"
-                  element={
-                    <ProtectedRoute>
-                      <HelpPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute>
-                      <ProfilePage />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Bottom Nav Routes */}
+                  <Route
+                    path="/notifications"
+                    element={
+                      <ProtectedRoute>
+                        <NotificationsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <ProtectedRoute>
+                        <SettingsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/help"
+                    element={
+                      <ProtectedRoute>
+                        <HelpPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <ProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </PipelineProvider>
-          </AuthProvider>
-        </BrowserRouter>
-      </TooltipProvider>
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+                <ComplianceChatbot />
+              </PipelineProvider>
+            </AuthProvider>
+          </BrowserRouter>
+        </TooltipProvider>
+      </LanguageProvider>
     </ThemeProvider>
   </QueryClientProvider>
 );

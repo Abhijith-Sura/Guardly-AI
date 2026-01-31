@@ -11,6 +11,8 @@ import {
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { NotificationBell } from "@/components/NotificationBell";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export function TopNav() {
   const { toggleSidebar } = useSidebar();
@@ -28,9 +30,9 @@ export function TopNav() {
     <header className="h-14 border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-50">
       <div className="flex items-center justify-between h-full px-4">
         <div className="flex items-center gap-3">
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="md:hidden"
             onClick={toggleSidebar}
           >
@@ -48,10 +50,8 @@ export function TopNav() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="h-4 w-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full" />
-          </Button>
+          <LanguageSwitcher />
+          <NotificationBell />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
