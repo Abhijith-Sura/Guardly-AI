@@ -57,7 +57,7 @@ async function verifyAuth(req: Request): Promise<{ user: any; error: Response | 
   );
 
   const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-  
+
   if (authError || !user) {
     return {
       user: null,
@@ -87,7 +87,8 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const firecrawlApiKey = Deno.env.get('FIRECRAWL_API_KEY');
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const firecrawlApiKey = Deno.env.get('FIRECRAWL_API_KEY');
+    // const lovableApiKey = Deno.env.get('LOVABLE_API_KEY'); // Removed for white-labeling
 
     if (!firecrawlApiKey) {
       console.error('FIRECRAWL_API_KEY not configured');
@@ -233,29 +234,8 @@ serve(async (req) => {
                     url.split('/').pop()?.replace(/[-_]/g, ' ') || 'Untitled';
 
                   // AI summary
+                  // AI summary - (Lovable integration removed for white-labeling)
                   let summary = '';
-                  if (lovableApiKey && content.length > 100) {
-                    try {
-                      const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-                        method: 'POST',
-                        headers: {
-                          'Authorization': `Bearer ${lovableApiKey}`,
-                          'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                          model: 'google/gemini-2.5-flash',
-                          messages: [
-                            { role: 'system', content: 'Provide a brief 2-3 sentence summary focusing on key compliance requirements.' },
-                            { role: 'user', content: `Summarize: ${content.slice(0, 4000)}` },
-                          ],
-                        }),
-                      });
-                      if (aiResponse.ok) {
-                        const aiData = await aiResponse.json();
-                        summary = aiData.choices?.[0]?.message?.content || '';
-                      }
-                    } catch { /* ignore */ }
-                  }
 
                   // Upsert
                   const { error: upsertError } = await supabase
@@ -403,29 +383,14 @@ serve(async (req) => {
             content.split('\n').find((line: string) => line.startsWith('#'))?.replace(/^#+\s*/, '') ||
             'Untitled';
 
+          // AI summary - (Lovable integration removed for white-labeling)
           let summary = '';
-          if (lovableApiKey && content.length > 100) {
-            try {
-              const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${lovableApiKey}`,
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  model: 'google/gemini-2.5-flash',
-                  messages: [
-                    { role: 'system', content: 'Provide a brief 2-3 sentence summary.' },
-                    { role: 'user', content: `Summarize: ${content.slice(0, 4000)}` },
-                  ],
-                }),
-              });
-              if (aiResponse.ok) {
-                const aiData = await aiResponse.json();
-                summary = aiData.choices?.[0]?.message?.content || '';
-              }
-            } catch { /* ignore */ }
+          // Future: Implement direct Gemini/OpenAI call here if needed
+          /*
+          if (content.length > 100) {
+            // ... implementation ...
           }
+          */
 
           const { error: upsertError } = await supabase
             .from('indexed_regulations')
